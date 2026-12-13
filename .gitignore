@@ -1,0 +1,12 @@
+/build/
+/dist/
+/metadata/
+/unique/
+__pycache__/
+*.log
+*.hl
+*.hdll
+*.zip
+*.cdb
+.env
+.vscode/

@@ -1,0 +1,50 @@
+# Updating Craft Helper
+
+## Known baseline
+
+The initial beta targets Windows HLX and Farever HashLink bytecode v7. The actual game hash matters even when the bytecode version stays the same.
+
+| Input | December 12 build |
+| --- | --- |
+| hlboot.dat SHA-256 | `faa9137e9099147e4916f14949f11aef266c6e68402eb3c9f3af4e8049559fd7` |
+| data.cdb SHA-256 | `0c9c33242eac60c51dfb61037e32a1bddc3995da187dc991194fb516446a8ce4` |
+| CastleDB | 466 sheets, 1,718 items, 291 unique recipe outputs |
+| Toolchain | Haxe 4.3.7, hl-ver 1.17.0, Python 3.12, PowerShell 7 |
+
+## Rebuild from a checkout
+
+1. Use a matching generated GameLib and install or point haxelib at `farever-gamelib`, `hlx-runtime`, `hl-imgui` with SFimgui bindings and `format`. Confirm each path with `haxelib path`. The user supplies the game database extracted from their own matching install. Keep raw game data, SDKs, logs and screenshots outside source control.
+2. In PowerShell run the following from the checkout. Use the installed paths on that machine. Omit -Plugins to compile without making a ZIP.
+
+```powershell
+./build.ps1 -Cdb 'D:/private/metadata/data.cdb' -Plugins 'D:/Games/Farever/hlx/plugins'
+```
+
+3. The script calls `python catalog.py`, `haxe -main Check --interp`, `haxe compile.hxml` and optionally `python package_mod.py <plugins-directory>`. The catalog uses FAREVER_CDB or metadata/data.cdb. Private curated data in unique/ is optional and must match the pinned craft rows. Missing art falls back to text. The standalone build needs no PNG pack.
+4. Check build/crafthelper.hl and dist/. The packager pins the helper and font hashes, includes notices and checks the ZIP against the exact file list. A known HookDiscoveryMacro initialization warning occurred with this toolchain. Investigate new warnings or missing hooks.
+5. For local diagnostics only, use `haxe compile.hxml -D craft_debug` after generating the catalog. This enables Log sample and plan traces. Rebuild normally for distribution. Never publish a player's logs or profile.
+
+## What runs where
+
+- **ModEntry.hx** checks hlboot.dat, registers one ImGui frame and observes ui.win.CraftUI.init and onRemove. Both postfix callbacks take self and result. CraftUI can initialize again on a profession change. A valid selection requires CraftPanel.request.craft and selectedEntry.craft.item to agree. selectedEntry.maxCount supplies All. The addon owns its window and leaves the native panel intact.
+- **StationRead.hx** reads CraftStation.getInventories, Loadout.getItemCount and CraftStation.getNeededCount. Only station-visible stock enters the planner. Probe.hx reads bags and last-seen bank data separately for diagnostics. Never add that snapshot to the station total.
+- **Planner.hx** is pure Haxe. One recipe per output, cycle guard, demand aggregation across a directed acyclic graph, spend inventory before expanding a deficit, round up multi-output batches, sum shared inputs once. Craft point costs use completed crafts and mastery. The maximum uses exponential search followed by binary search. Unknown requirements at the boundary prevent a definitive maximum.
+- **PlanView.hx** refreshes at 0.8 second intervals and on selection or All changes. An active goal may differ from the native selection. Only compare All for the selected item. The queue reverses dependency order. A pin displays last-seen data while closed.
+- **RecipeBook.hx and CollectionView.hx** group by profession and poll every three seconds while visible. HeroSpecialization.getJob, learnedCrafts and hasJobCraft supply player state. Missing objects or failed reads stay Unknown. Craft.unlockSource identifies an item. job.texts.recipeName supplies the prefix. Item flags and named unit loot tables supply drop hints. Recheck the WorldLoot bit and loot table references after every schema change. Never infer a learned state from materials, a kill, a level or an unlock item.
+- **Theme.hx** scopes all color changes to this window. Keep every begin/end and push/pop balanced because the renderer is shared.
+
+## Updating for a game patch
+
+1. Preserve the working release. Record both new hashes with Get-FileHash. Confirm the CDB came from the same release as hlboot.dat. Avoid the old 465-sheet copy.
+2. Regenerate GameLib outside this repo. When available use the Farever skill, verify health and provenance, then check the matching Engine Atlas planner and function bodies. Baseline function IDs are discovery hints only. Re-resolve by symbol. Check CraftUI.init 9750 and onRemove 9757, CraftPanel.set_selectedEntry 9827, CraftEntry.init 9767, getNeededCount 21380, getMasteredCost 21381, getInventories 21382, Loadout.getItemCount 45680, getJob 47651, hasJobCraft 47662 and getCompletedCrafts 47664.
+3. Review the data and helper signatures before updating the two hash checks in ModEntry.hx and catalog.py. Check the CastleDB column format and indentation. Compare counts, duplicate outputs, yields, cost curves, slots, new professions and unlock sources. Update Check.hx expectations only for explained changes.
+4. Rebuild, inspect the changed catalog locally, run smoke tests and record results. Keep the guard if a build cannot be verified. Update the filenames in package_mod.py, README and release notes for the new version.
+
+## Regression checklist
+
+- Offline baseline has 330 checks. Five Naya, 24 Frigid Eyes, 57 Sticky Fins and 67 Spark Samples should give 5 Ice directly and 24 after 19 Naya. With 66 samples expect 23. An unlearned Naya recipe caps that fixture at 5.
+- Earlier live observations include Precious Fresh Essence 0 → 72 after 72 Frozen Flower Powder and Mote of Lightning 13 → 42 after 29 Motes of Aoyl. These are examples tied to particular inventories.
+- Launch with the installed build. Verify open, selection, profession switch, draggable positioning, close, pin, reopen and two UI scales. Check the background and all three status markers. Confirm unrelated mod windows keep their styling.
+- Compare one learned and one unlearned plan against the game. Check All professions, Drops only, switch character and verify no stale counts. Test a personal goal through one manually crafted intermediate batch.
+- With consent for an in-game test, manually move a known stack from bag to bank. Compare deltas, total and All before and after. Check a bank-only ingredient. Do not claim server-side consumption from an All reading alone.
+- Test ZIP extraction into a clean staging folder, then Vortex deployment and conflict handling separately. Validate the GitHub asset hash after upload. For rollback close Farever, restore the previous crafthelper.hl and retain matching shared plugins. A new game version may require disabling the addon instead.

@@ -1,0 +1,12 @@
+-cp .
+-lib farever-gamelib
+-lib hlx-runtime
+-lib hl-imgui
+-lib format
+-resource build/catalog.json@catalog
+-D hl-ver=1.17.0
+-dce full
+-main ModEntry
+-hl build/crafthelper.hl
+-D hl-no-debug
+-D no-debug
