@@ -9,6 +9,6 @@ There's also a **Collection** checklist for missing Plans, Patterns, Formulas an
 Standalone, read-only and automatic when you open the station. Requires HLX. SolarFlare is optional. Built for the December 12 v7 game build.
 
 **Download and installation**
-https://github.com/Flambeau-Phoenix/Farever-CraftHelper/releases/tag/v1.0.0-beta.1
+https://github.com/Flambeau-Phoenix/Farever-CraftHelper/releases/tag/v1.0.0-beta.2
 
 If a count looks wrong, please share the recipe name, native All count and Craft Helper count.

@@ -20,9 +20,13 @@ The initial beta targets Windows HLX and Farever HashLink bytecode v7. The actua
 ./build.ps1 -Cdb 'D:/private/metadata/data.cdb' -Plugins 'D:/Games/Farever/hlx/plugins'
 ```
 
-3. The script calls `python catalog.py`, `haxe -main Check --interp`, `haxe compile.hxml` and optionally `python package_mod.py <plugins-directory>`. The catalog uses FAREVER_CDB or metadata/data.cdb. Private curated data in unique/ is optional and must match the pinned craft rows. Missing art falls back to text. The standalone build needs no PNG pack.
+3. The script calls `python catalog.py`, `haxe -cp src -main Check --interp`, `haxe compile.hxml` and optionally `python package_mod.py <plugins-directory>`. The catalog uses FAREVER_CDB or metadata/data.cdb. Private curated data in unique/ is optional and must match the pinned craft rows. Missing art falls back to text. The standalone build needs no PNG pack.
 4. Check build/crafthelper.hl and dist/. The packager pins the helper and font hashes, includes notices and checks the ZIP against the exact file list. A known HookDiscoveryMacro initialization warning occurred with this toolchain. Investigate new warnings or missing hooks.
 5. For local diagnostics only, use `haxe compile.hxml -D craft_debug` after generating the catalog. This enables Log sample and plan traces. Rebuild normally for distribution. Never publish a player's logs or profile.
+
+## Publishing the player files
+
+Haxe sources live in `src/`. A normal compile writes only `build/crafthelper.hl`. Packaging with -Plugins copies that build to `crafthelper.hl` in the repository root after the ZIP passes verification. Commit the root binary with the matching source. Attach the versioned ZIP and SHA256SUMS.txt to the matching GitHub release. Keep the ZIP rooted at `hlx/`, with the addon at `hlx/mods/CraftHelper/crafthelper.hl`. Compare the SHA-256 of the loose binary with the one extracted from the downloaded release. HLX derives the filename from the folder name. Use a lowercase folder on case-sensitive filesystems.
 
 ## What runs where
 

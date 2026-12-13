@@ -2,7 +2,11 @@
 
 # Craft Helper for Farever
 
-[Download the beta](https://github.com/Flambeau-Phoenix/Farever-CraftHelper/releases/tag/v1.0.0-beta.1) · [Maintenance guide](docs/MAINTENANCE.md) · [Report an issue](https://github.com/Flambeau-Phoenix/Farever-CraftHelper/issues)
+**[Download the ready-to-install ZIP](https://github.com/Flambeau-Phoenix/Farever-CraftHelper/releases/download/v1.0.0-beta.2/CraftHelper-v1.0.0-beta.2.zip)** · [Download crafthelper.hl only](https://raw.githubusercontent.com/Flambeau-Phoenix/Farever-CraftHelper/main/crafthelper.hl)
+
+Players need no compiler or GameLib extraction. Choose the ZIP for a first install. The loose file is for players who already have HLX, SFimgui and SFCursor installed.
+
+[Release notes](https://github.com/Flambeau-Phoenix/Farever-CraftHelper/releases/tag/v1.0.0-beta.2) · [Maintenance guide](docs/MAINTENANCE.md) · [Report an issue](https://github.com/Flambeau-Phoenix/Farever-CraftHelper/issues)
 
 See how many items you can make **after crafting the ingredients**. Craft Helper opens beside the crafting station in a separate draggable window. You do the crafting. The addon reads station inventory and character progress, with no automatic crafting, transfers or recipe learning.
 
@@ -12,12 +16,28 @@ For example, the station showed **13 Motes of Lightning** in one live test. Craf
 
 For the December 12 v7 build of Farever on Windows. Install the [HLX framework](https://github.com/hlx-framework/hlx-core/releases) first. SolarFlare is optional.
 
-1. Close Farever. Download **CraftHelper-v1.0.0-beta.1.zip** from Releases. The automatically generated source archives contain development files only.
+1. Close Farever. Download **CraftHelper-v1.0.0-beta.2.zip** from Releases. Use the release ZIP for the correct directory layout and bundled helpers.
 2. For manual installation, merge the ZIP's `hlx` folder into the folder containing `Farever.exe`. For Vortex, manage Farever with the [Farever extension](https://www.nexusmods.com/site/mods/2120), install the ZIP from file, enable and deploy it.
-3. Check for `hlx/mods/crafthelper/crafthelper.hl`. The ZIP also contains shared SFimgui and SFCursor helpers and Noto Sans under `hlx/plugins`. If you already use these with other mods, keep one compatible copy. Back up differing files before replacing them.
+3. Check for `hlx/mods/CraftHelper/crafthelper.hl`. The ZIP also contains shared SFimgui and SFCursor helpers and Noto Sans under `hlx/plugins`. If you already use these with other mods, keep one compatible copy. Back up differing files before replacing them.
 4. Launch the game and open the crafting station. If no window appears, check `hlx/logs/hlx.log` for CraftHelper registration and verify the game version. The addon checks the game build at startup.
 
-To uninstall, remove `hlx/mods/crafthelper` with the game closed or disable and redeploy in Vortex. Leave shared helpers in place when other mods use them.
+After extraction the game folder should look like this.
+
+```text
+Farever/
+├── Farever.exe
+└── hlx/
+    ├── mods/
+    │   └── CraftHelper/
+    │       └── crafthelper.hl
+    └── plugins/
+        ├── sfimgui/
+        └── sfcursor/
+```
+
+**Updating with the loose file** — Close Farever and replace the existing `crafthelper.hl` in that folder. Keep only one copy of the addon. On case-sensitive filesystems, use `hlx/mods/crafthelper/crafthelper.hl` so the folder and filename match exactly.
+
+To uninstall, remove `hlx/mods/CraftHelper` with the game closed or disable and redeploy in Vortex. Leave shared helpers in place when other mods use them.
 
 ## At the station
 

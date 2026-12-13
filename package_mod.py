@@ -11,7 +11,7 @@ pins = {
     "sfcursor/sfcursor.hdll": "79cbebb146a4d9b495d76f30c22d9941ad821902142cd4f0e6913e482eab88be",
     "sfimgui/fonts/NotoSans-Regular.ttf": "34fcb1c5138655fe0f94b065dda8990bc6ef1c8a5e4746dbb77ec7ee15ad3462",
 }
-base = "hlx/mods/crafthelper/"
+base = "hlx/mods/CraftHelper/"
 files = {base + "crafthelper.hl": (root / "build/crafthelper.hl").read_bytes()}
 notices = sorted((root / "licenses").glob("*.txt"))
 if len(notices) != 8:
@@ -24,7 +24,7 @@ for rel, digest in pins.items():
     files["hlx/plugins/" + rel] = data
 out = root / "dist"
 out.mkdir(exist_ok=True)
-archive = out / "CraftHelper-v1.0.0-beta.1.zip"
+archive = out / "CraftHelper-v1.0.0-beta.2.zip"
 with zipfile.ZipFile(archive, "w") as bundle:
     for path, data in files.items():
         bundle.writestr(zipfile.ZipInfo(path), data, compress_type=zipfile.ZIP_DEFLATED)
@@ -35,5 +35,9 @@ with zipfile.ZipFile(archive) as bundle:
         if bundle.read(path) != expected:
             raise ValueError(path)
 checksum = sha256(archive.read_bytes()).hexdigest()
-(out / "SHA256SUMS.txt").write_text(f"{checksum}  {archive.name}\n", encoding="ascii")
+binary_hash = sha256(files[base + "crafthelper.hl"]).hexdigest()
+(out / "SHA256SUMS.txt").write_text(
+    f"{checksum}  {archive.name}\n{binary_hash}  crafthelper.hl\n", encoding="ascii")
+# Publish the loose binary only after verifying the release archive.
+(root / "crafthelper.hl").write_bytes(files[base + "crafthelper.hl"])
 print(archive.name, checksum)

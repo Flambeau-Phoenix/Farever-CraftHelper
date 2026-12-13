@@ -5,6 +5,7 @@
 __pycache__/
 *.log
 *.hl
+!/crafthelper.hl
 *.hdll
 *.zip
 *.cdb

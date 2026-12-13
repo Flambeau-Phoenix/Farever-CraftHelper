@@ -1,4 +1,8 @@
-Download **CraftHelper-v1.0.0-beta.1.zip** for Farever on Windows, December 12 v7 build. Install [HLX](https://github.com/hlx-framework/hlx-core/releases) first.
+Download **CraftHelper-v1.0.0-beta.2.zip** for Farever on Windows, December 12 v7 build. Install [HLX](https://github.com/hlx-framework/hlx-core/releases) first.
+
+This packaging update puts the compiled [crafthelper.hl](https://github.com/Flambeau-Phoenix/Farever-CraftHelper/releases/download/v1.0.0-beta.2/crafthelper.hl) in the repository and moves Haxe files to `src/`. No gameplay changes.
+
+For first installs, use the ZIP. It extracts to `Farever/hlx/mods/CraftHelper/crafthelper.hl` when opened into the game folder. For updates with compatible helpers already installed, replace just the .hl file. Keep one copy only.
 
 - Compare **Now** with **After prep** and follow a numbered crafting plan.
 - Keep a goal selected while preparing ingredients.

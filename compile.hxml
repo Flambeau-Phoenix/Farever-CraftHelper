@@ -1,4 +1,4 @@
--cp .
+-cp src
 -lib farever-gamelib
 -lib hlx-runtime
 -lib hl-imgui

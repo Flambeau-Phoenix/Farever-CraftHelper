@@ -21,9 +21,9 @@ SFimgui, SFCursor and Noto Sans are bundled. SolarFlare is optional.
 
 Installation
 
-Close the game. For Vortex, manage Farever with its game extension, install the release ZIP, enable and deploy. For manual setup, merge the archive's hlx folder into the folder containing Farever.exe. Check hlx/mods/crafthelper/crafthelper.hl. Keep one compatible copy of the shared helpers if you have other HLX mods.
+Close the game. For Vortex, manage Farever with its game extension, install the release ZIP, enable and deploy. For manual setup, merge the archive's hlx folder into the folder containing Farever.exe. Check hlx/mods/CraftHelper/crafthelper.hl. Keep one compatible copy of the shared helpers if you have other HLX mods.
 
-Uninstall through Vortex and redeploy, or remove hlx/mods/crafthelper with Farever closed. Other mods may still need the shared plugins.
+Uninstall through Vortex and redeploy, or remove hlx/mods/CraftHelper with Farever closed. Other mods may still need the shared plugins.
 
 Beta notes
 

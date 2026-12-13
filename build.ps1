@@ -9,7 +9,7 @@ try {
     $env:FAREVER_CDB = (Resolve-Path -LiteralPath $Cdb).Path
     python catalog.py
     if ($LASTEXITCODE) { throw 'Catalog generation failed' }
-    haxe -main Check --interp
+    haxe -cp src -main Check --interp
     if ($LASTEXITCODE) { throw 'Planner or collection tests failed' }
     haxe compile.hxml
     if ($LASTEXITCODE) { throw 'Compilation failed' }
