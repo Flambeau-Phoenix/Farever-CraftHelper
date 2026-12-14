@@ -11,13 +11,13 @@ class CollectionView {
     var levels:Map<String,Int> = [];
     var filter = RecipeBook.MISSING;
     var labels = ["Missing", "Learned", "Unknown", "All"];
-    var area = new ImVec2(266, 280);
+    var area = new ImVec2(0, 0);
     var scope = "";
     var nextRead = 0.0;
     var allJobs = new BoolRef(false);
     var drops = new BoolRef(true);
     var accent = new ImVec4(0.50, 0.89, 0.81, 1);
-    var bar = new ImVec2(266, 16);
+    var bar = new ImVec2(-1, 16);
     var lastReport = "";
 
     public function new(rows:Array<Formula>, items:Dynamic) {

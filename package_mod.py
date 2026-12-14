@@ -24,7 +24,7 @@ for rel, digest in pins.items():
     files["hlx/plugins/" + rel] = data
 out = root / "dist"
 out.mkdir(exist_ok=True)
-archive = out / "CraftHelper-v1.0.0-beta.2.zip"
+archive = out / "CraftHelper-v1.1.0.zip"
 with zipfile.ZipFile(archive, "w") as bundle:
     for path, data in files.items():
         bundle.writestr(zipfile.ZipInfo(path), data, compress_type=zipfile.ZIP_DEFLATED)

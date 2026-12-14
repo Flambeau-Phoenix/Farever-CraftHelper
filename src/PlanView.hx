@@ -1,84 +1,42 @@
-import Planner.Plan;
+import PlanReport.PlanLine;
+import imgui.Enums.ImGuiTableFlags;
+import imgui.Enums.ImGuiTableColumnFlags;
+import imgui.Enums.ImGuiTableBgTarget;
+import imgui.Enums.ImGuiStyleVar;
+import imgui.Structs.ImVec4;
+import imgui.Enums.ImGuiCol;
 import Planner.Formula;
 import imgui.ImGui;
 import imgui.Structs.ImVec2;
 
 class PlanView {
     public var title = "Unknown";
-    public var total = "Unknown";
-    var details:Array<String> = [];
+    public var total(get,never):String;
+    public var summary(get,never):String;
+    inline function get_total() return report.total;
+    inline function get_summary() return report.summary;
     var items:Dynamic;
-    var area = new ImVec2(266, 280);
-    var accent = new imgui.Structs.ImVec4(0.50, 0.89, 0.81, 1);
+    var report:PlanReport;
+    var area = new ImVec2(0, 0);
+    var stockBg = new ImVec4(0.10,0.28,0.26,1.0);
+    var padding = new ImVec2(7, 4);
+    var scrollTop = true;
     var selected = "";
     public var goal:String = null;
     var nextRead = 0.0;
     var signature = "";
     var all = -1;
 
-    public function new(items:Dynamic) this.items = items;
+    public function new(items:Dynamic) {
+        this.items = items;
+        report = new PlanReport(items);
+    }
 
     public function reset() {
         selected = "";
         title = "Unknown";
-        total = "Unknown";
-        details = [];
+        report = new PlanReport(items);
         nextRead = 0;
-    }
-
-    function name(key:String):String {
-        if (key == "CraftPoint") return "Craft points";
-        var item = Reflect.field(items, key);
-        return item == null ? key : item.name;
-    }
-
-    function explain(reason:String):String {
-        var pair = reason.split(" | ");
-        if (pair[0] == "Need more") pair[0] = "Limited by";
-        return pair.length == 2 ? pair[0] + "  " + name(pair[1]) : reason;
-    }
-
-    function describe(p:Planner) {
-        var direct = p.maxPlan(true);
-        var plan = p.maxPlan();
-        var gate = p.access[p.root];
-        var row = p.formulas[p.root];
-        var yield = p.yieldOf(p.root);
-        var checkingGoal = all < 0 && goal == p.root;
-        var verified = direct.possible == true && (checkingGoal || direct.batches == all) && gate.learned == true
-            && gate.level != null && gate.level >= row.level && yield > 0;
-        var exact = verified && plan.possible == true;
-        if (exact) total = Std.string(plan.units);
-        var now = checkingGoal ? direct.batches : all;
-        details.push("Now  " + (yield > 0 && now >= 0 && (!checkingGoal || verified) ? Std.string(now * yield) : "Unknown") + "    After prep  " + total);
-        details.push(row.job + "  " + (gate.level == null ? "?" : Std.string(gate.level)) + " / " + row.level
-            + "    " + (gate.learned == null ? "Learned?" : gate.learned ? "Learned" : "Not learned"));
-        if (yield > 1) details.push("Makes " + yield + " per batch");
-        if (yield <= 0) details.push("Variable output");
-        else if (!checkingGoal && gate.learned == true && direct.possible == true && direct.batches != all)
-            details.push("Inventory differs from All");
-        if (plan.reason != "") details.push(explain(plan.reason));
-        var runs = exact && plan.batches > 0 ? plan.batches : 1;
-        var show = p.evaluate(runs);
-        var steps = [];
-        var materials = [];
-        var order = p.order.copy();
-        order.reverse();
-        for (key in order) {
-            if (key == p.root || !show.need.exists(key)) continue;
-            var count = show.make[key];
-            if (count != null && exact && plan.units > 0)
-                steps.push(count + " x " + name(key) + (p.yieldOf(key) > 1 ? " (makes " + count*p.yieldOf(key) + ")" : ""));
-            var held = p.stock[key];
-            materials.push(name(key) + "   " + (held == null ? "?" : Std.string(held)) + " / " + show.need[key]);
-        }
-        if (exact && plan.units > 0) {
-            details.push("#Craft in order (batches)");
-            steps.push(plan.batches + " x " + name(p.root));
-            for (i in 0...steps.length) details.push((i+1) + ".  " + steps[i]);
-        }
-        details.push("#" + (exact && plan.units > 0 ? "For " + plan.units : "For one batch") + "    Have / Need");
-        for (line in materials) details.push(line);
     }
 
     public function refresh(win:ui.win.CraftUI, rows:Array<Formula>, id:String, limit:Int) {
@@ -87,26 +45,28 @@ class PlanView {
             limit = -1;
         }
         if (id == null) {
-            reset();
+            if (selected != "") reset();
             return;
         }
         var now = Sys.time();
         if (selected == id && limit == all && now < nextRead) return;
         nextRead = now + 0.8;
+        if (selected != id) {
+            scrollTop = true;
+        }
         selected = id;
         all = limit;
-        title = name(id);
-        total = "Unknown";
-        details = [];
+        report = new PlanReport(items);
+        title = report.name(id);
         try {
-            var p = StationRead.read(win, rows, id);
-            describe(p);
+            report.build(StationRead.read(win, rows, id), limit, limit < 0 && goal == id);
         } catch (e:Dynamic) {
-            total = "Unknown";
-            details = [limit >= 0 ? "Station All  " + limit : "Goal", "Plan unavailable", Std.string(e)];
+            report = new PlanReport(items);
+            report.alert = "Plan unavailable";
+            report.issues.push({label:"Could not read the station",value:"",hint:Std.string(e)});
         }
         #if craft_debug
-        var summary = id + " " + details.join(" / ");
+        var summary = id + " " + report.counts + " " + report.summary;
         if (signature != summary) {
             signature = summary;
             trace("CraftHelper plan " + summary);
@@ -114,29 +74,106 @@ class PlanView {
         #end
     }
 
-    public function draw(active:Bool) {
-        if (goal != null) {
-            if (ImGui.smallButton("Follow selection")) {
-                goal = null;
-                reset();
-            }
-        } else if (active && total != "Unknown" && selected != "") {
-            if (ImGui.smallButton("Keep goal")) goal = selected;
+    static function wrapped(text:String, color:ImVec4) {
+        ImGui.pushStyleColor(ImGuiCol.Text, color);
+        try ImGui.textWrapped(text) catch (e:Dynamic) { ImGui.popStyleColor(); throw e; }
+        ImGui.popStyleColor();
+    }
+
+    static function prominent(text:String, color:ImVec4) {
+        ImGui.pushFont(ImGui.getFont(), ImGui.getFontSize() * 1.22);
+        try wrapped(text,color) catch (e:Dynamic) { ImGui.popFont(); throw e; }
+        ImGui.popFont();
+    }
+
+    function header(prefix:String) {
+        if (ImGui.beginTable("##RecipeHeader",2,ImGuiTableFlags.SizingFixedFit)) {
+            try {
+                var badge = report.badge;
+                ImGui.tableSetupColumn("Recipe",ImGuiTableColumnFlags.WidthStretch);
+                ImGui.tableSetupColumn("Output",ImGuiTableColumnFlags.WidthFixed,ImGui.calcTextSize(badge).x * 1.35 + 6);
+                ImGui.tableNextRow();
+                ImGui.tableNextColumn();
+                prominent(prefix + title,Theme.text);
+                ImGui.tableNextColumn();
+                ImGui.tableSetBgColor(ImGuiTableBgTarget.CellBg,ImGui.colorConvertFloat4ToU32(report.inStock ? stockBg : Theme.band));
+                prominent(badge,report.inStock ? Theme.learned : Theme.unknown);
+            } catch (e:Dynamic) { ImGui.endTable(); throw e; }
+            ImGui.endTable();
         }
-        if (details.length == 0) {
-            ImGui.text("Select a recipe");
-            return;
-        }
-        var visible = ImGui.beginChild("Plan###CraftHelper.Plan", area);
+        if (report.subtitle != "") wrapped(report.subtitle,Theme.caption);
+        if (report.counts != "") wrapped(report.counts,Theme.learned);
+        ImGui.separator();
+    }
+
+    // Auto-height cards share a single scroll region. Text wraps in the flexible
+    // first column. Quantities keep stable positions down the entire card.
+    function card(id:String, heading:String, rows:Array<PlanLine>, middle:String, last:String, color:ImVec4) {
+        if (rows.length == 0) return;
+        var alert = last == "";
+        var flags = ImGuiTableFlags.SizingFixedFit | ImGuiTableFlags.BordersOuter |
+            ImGuiTableFlags.BordersInnerH | ImGuiTableFlags.RowBg;
+        if (!ImGui.beginTable(id,alert ? 2 : 3,flags)) return;
         try {
-            if (visible) for (line in details) {
-                if (line.charAt(0) == "#") {
-                    ImGui.separator();
-                    ImGui.textColored(accent, line.substr(1));
-                } else if (StringTools.startsWith(line, "Now  ")) ImGui.textColored(accent, line);
-                else ImGui.textWrapped(line);
+            ImGui.tableSetupColumn("Item",ImGuiTableColumnFlags.WidthStretch);
+            var unit = ImGui.getFontSize();
+            ImGui.tableSetupColumn("Count",ImGuiTableColumnFlags.WidthFixed,unit * (alert ? 5.6 : 3.6));
+            if (!alert) ImGui.tableSetupColumn("Target",ImGuiTableColumnFlags.WidthFixed,unit * 3.9);
+            ImGui.tableNextRow();
+            ImGui.tableSetBgColor(ImGuiTableBgTarget.RowBg0,ImGui.colorConvertFloat4ToU32(id == "##Blockers" ? Theme.alertBg : Theme.band));
+            ImGui.tableNextColumn();
+            wrapped(heading,color);
+            ImGui.tableNextColumn();
+            if (middle != "") wrapped(middle,Theme.caption);
+            if (!alert) {
+                ImGui.tableNextColumn();
+                wrapped(last,Theme.caption);
             }
-        } catch (_:Dynamic) {}
-        ImGui.endChild();
+            for (row in rows) {
+                ImGui.tableNextRow();
+                ImGui.tableNextColumn();
+                wrapped(row.label,Theme.text);
+                if (row.capacity != null) wrapped(row.capacity,Theme.learned);
+                if (row.needs == true) wrapped("Needs more materials",Theme.missing);
+                if (row.hint != null) wrapped(row.hint,Theme.caption);
+                ImGui.tableNextColumn();
+                if (row.value != "") wrapped(row.value,row.shortage == true ? Theme.missing :
+                    row.pending == true ? Theme.unknown : color);
+                if (!alert) {
+                    ImGui.tableNextColumn();
+                    wrapped(row.last,Theme.text);
+                }
+            }
+        } catch (e:Dynamic) { ImGui.endTable(); throw e; }
+        ImGui.endTable();
+        ImGui.spacing();
+    }
+
+    function body() {
+        if (scrollTop) { ImGui.setScrollY(0); scrollTop = false; }
+        card("##Blockers",report.alert,report.issues,"","",total == "0" ? Theme.missing : Theme.unknown);
+        if (report.scope == "") return;
+        if (!report.inStock || report.shopping.length > 0) wrapped(report.scope,Theme.caption);
+        card("##Merchant","Guild Merchant",report.shopping,"Buy","Coins",Theme.unknown);
+        if (report.note != "") wrapped(report.note,Theme.caption);
+        card("##Prep","Craft in order",report.prep,"Ready","Make",Theme.learned);
+        if (report.finalStep != "") wrapped(report.finalStep,Theme.caption);
+        card("##Materials","Ingredients",report.ingredients,"Have","Need",Theme.caption);
+        if (report.hasCapacity) wrapped("Can Craft shows each item's maximum separately. The plan shares ingredients across steps.",Theme.caption);
+        card("##Sources","Sources",report.sources,"","",Theme.unknown);
+    }
+
+    public function draw(prefix:String) {
+        if (selected == "") { ImGui.text("Select a recipe"); return; }
+        ImGui.pushStyleVar(ImGuiStyleVar.CellPadding,padding);
+        try {
+            header(prefix);
+            var visible = ImGui.beginChild("Plan###CraftHelper.Plan", area);
+            try {
+                if (visible) body();
+            } catch (e:Dynamic) { ImGui.endChild(); throw e; }
+            ImGui.endChild();
+        } catch (e:Dynamic) { ImGui.popStyleVar(); throw e; }
+        ImGui.popStyleVar();
     }
 }

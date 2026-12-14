@@ -39,6 +39,10 @@ class StationRead {
             }
             var r = p.formulas[key];
             if (r == null) continue;
+            if (r.job == "Combine") {
+                p.access[key] = {level:0, learned:true};
+                continue;
+            }
             p.access[key] = eligibility(hero, r);
             // Read one batch using the same helper as CraftEntry. Keep the
             // shared catalog immutable when live quantities change.

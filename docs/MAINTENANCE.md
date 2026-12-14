@@ -2,7 +2,7 @@
 
 ## Known baseline
 
-The initial beta targets Windows HLX and Farever HashLink bytecode v7. The actual game hash matters even when the bytecode version stays the same.
+Version 1.1.0 targets Windows HLX and Farever HashLink bytecode v7. The actual game hash matters even when the bytecode version stays the same.
 
 | Input | December 12 build |
 | --- | --- |
@@ -30,6 +30,10 @@ Haxe sources live in `src/`. A normal compile writes only `build/crafthelper.hl`
 
 ## What runs where
 
+- **PlanReport.hx** builds the owned-material plan. Show first-batch blockers only when the player cannot make a batch. Guild Merchant estimates use the prices in Planner.price and assume sufficient coins.
+- **MaterialGuide.hx** and **GuideView.hx** provide 160 searchable entries. Keep the eight inventory combinations separate from the 291 station recipes. StationRead skips station recipe calls for those steps.
+- **Materials.hx** uses pooled demand. Individual ingredient capacities are independent and cannot be summed.
+
 - **ModEntry.hx** checks hlboot.dat, registers one ImGui frame and observes ui.win.CraftUI.init and onRemove. Both postfix callbacks take self and result. CraftUI can initialize again on a profession change. A valid selection requires CraftPanel.request.craft and selectedEntry.craft.item to agree. selectedEntry.maxCount supplies All. The addon owns its window and leaves the native panel intact.
 - **StationRead.hx** reads CraftStation.getInventories, Loadout.getItemCount and CraftStation.getNeededCount. Only station-visible stock enters the planner. Probe.hx reads bags and last-seen bank data separately for diagnostics. Never add that snapshot to the station total.
 - **Planner.hx** is pure Haxe. One recipe per output, cycle guard, demand aggregation across a directed acyclic graph, spend inventory before expanding a deficit, round up multi-output batches, sum shared inputs once. Craft point costs use completed crafts and mastery. The maximum uses exponential search followed by binary search. Unknown requirements at the boundary prevent a definitive maximum.
@@ -46,7 +50,7 @@ Haxe sources live in `src/`. A normal compile writes only `build/crafthelper.hl`
 
 ## Regression checklist
 
-- Offline baseline has 330 checks. Five Naya, 24 Frigid Eyes, 57 Sticky Fins and 67 Spark Samples should give 5 Ice directly and 24 after 19 Naya. With 66 samples expect 23. An unlearned Naya recipe caps that fixture at 5.
+- Offline baseline has 949 checks. Five Naya, 24 Frigid Eyes, 57 Sticky Fins and 67 Spark Samples should give 5 Ice directly and 24 after 19 Naya. With 66 samples expect 23. An unlearned Naya recipe caps that fixture at 5.
 - Earlier live observations include Precious Fresh Essence 0 → 72 after 72 Frozen Flower Powder and Mote of Lightning 13 → 42 after 29 Motes of Aoyl. These are examples tied to particular inventories.
 - Launch with the installed build. Verify open, selection, profession switch, draggable positioning, close, pin, reopen and two UI scales. Check the background and all three status markers. Confirm unrelated mod windows keep their styling.
 - Compare one learned and one unlearned plan against the game. Check All professions, Drops only, switch character and verify no stale counts. Test a personal goal through one manually crafted intermediate batch.

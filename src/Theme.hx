@@ -9,6 +9,9 @@ class Theme {
     public static var learned = rgb(127,226,194);
     public static var unknown = rgb(248,207,127);
     public static var text = rgb(240,243,249);
+    public static var caption = rgb(188,202,221);
+    public static var band = rgb(43,57,76);
+    public static var alertBg = rgb(72,48,48);
     static var colors = [
         ImGuiCol.WindowBg => rgb(25,31,43),
         ImGuiCol.ChildBg => rgb(25,31,43),
@@ -17,7 +20,11 @@ class Theme {
         ImGuiCol.TitleBg => rgb(44,54,73),
         ImGuiCol.TitleBgActive => rgb(54,67,88),
         ImGuiCol.Text => text,
-        ImGuiCol.TextDisabled => rgb(186,197,217),
+        ImGuiCol.TextDisabled => caption,
+        ImGuiCol.TableBorderStrong => rgb(79,98,122),
+        ImGuiCol.TableBorderLight => rgb(51,65,84),
+        ImGuiCol.TableRowBg => rgb(29,38,52),
+        ImGuiCol.TableRowBgAlt => rgb(33,43,58),
         ImGuiCol.Button => rgb(53,66,87),
         ImGuiCol.ButtonHovered => rgb(73,91,119),
         ImGuiCol.ButtonActive => rgb(85,105,137),
