@@ -1,3 +1,5 @@
+package solarflare.craft;
+
 typedef Ingredient = {item:String, count:Int};
 typedef Formula = {item:String, job:String, input:Array<Ingredient>, level:Int, ?count:Int, ?cost:Int, ?unlockSource:String, ?unlockName:String, ?drop:String, slots:Int};
 typedef Access = {learned:Null<Bool>, level:Null<Int>, ?completed:Int};

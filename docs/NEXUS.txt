@@ -1,37 +1,13 @@
-Craft Helper - Recursive Crafting Planner and Recipe Collection
+Craft Helper for Farever | 1.2.0
 
-Summary
+See how many items you can finish now, after preparing ingredients, or after buying supplies from the Guild Merchant. The plan accounts for shared materials, intermediate batches and mote conversions.
 
-See how much you can craft after making lower-tier ingredients, follow a step-by-step material plan, and track missing recipe drops across six professions.
+Keep your final recipe visible while you work on ingredients. Track missing recipes by profession and search the material directory for known sources. Craft Helper uses station-accessible stock and assumes enough coins for estimated purchases. You perform every action yourself.
 
-Description
-
-Craft Helper opens alongside Farever's crafting station. Select a recipe to compare the number you can make now with the number you could make after preparing ingredients. It accounts for materials shared by multiple steps.
-
-Click the recipe name to expand the plan. Choose Keep goal to work through lower-tier ingredients without losing your target. Drag the title bar to move the window. Pin keeps the last reading visible while the station is closed. Use X to dismiss it.
-
-Collection starts on missing drops. Browse Plans, Patterns, Formulas and Recipes across six professions. Coral [!] marks missing recipes, mint [+] marks learned recipes and amber [?] marks unknown reads. Drops only shows 92 world-loot recipes and four boss jewelry plans. Clear it to browse the full catalog. Loot labels are hints and do not guarantee a drop.
-
-Craft Helper is read-only. You craft, learn recipes and move materials yourself. Unknown means the addon cannot verify a result.
-
-Requirements
-
-Farever on Windows, December 12 v7 build. Install HLX first from https://github.com/hlx-framework/hlx-core/releases
-SFimgui, SFCursor and Noto Sans are bundled. SolarFlare is optional.
+Includes 363 item icons. Requires Windows and HLX. Solar Flare is optional. Live gameplay verification is still pending.
 
 Installation
 
-Close the game. For Vortex, manage Farever with its game extension, install the release ZIP, enable and deploy. For manual setup, merge the archive's hlx folder into the folder containing Farever.exe. Check hlx/mods/CraftHelper/crafthelper.hl. Keep one compatible copy of the shared helpers if you have other HLX mods.
+Close Farever. Back up the current addon. Merge the supplied hlx folder into the folder containing Farever.exe. Keep a single compatible copy of SFimgui and SFCursor. For Vortex, use the Farever extension, install the ZIP, enable and deploy.
 
-Uninstall through Vortex and redeploy, or remove hlx/mods/CraftHelper with Farever closed. Other mods may still need the shared plugins.
-
-Beta notes
-
-The addon checks the game build. A Farever patch may require an update. The latest UI and Vortex installation need wider testing. Please report issues with the recipe name, normal All count and helper result.
-
-Source and issues
-https://github.com/Flambeau-Phoenix/Farever-CraftHelper
-
-Credits
-
-Flambeau-Phoenix and the HLX, SFimgui, SFCursor, Haxe and ImGui contributors. Cover artwork generated for this project with OpenAI image generation. Third-party notices are included in the archive.
+To remove the addon, disable it in Vortex or remove only hlx/mods/CraftHelper with the game closed. Keep shared helpers used by other mods.

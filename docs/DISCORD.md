@@ -1,14 +1,9 @@
-**Craft Helper for Farever • Public beta**
+**Craft Helper 1.2.0**
 
-Ever open the crafting station and see **All 0** even though you have the materials to make the ingredients? Craft Helper works out how many you can make after prep and lists the steps in order.
+Station says **All 0**? You might still have enough to finish the recipe. Craft Helper now shows **Ready now**, **After prep** and **With merchant** side by side. It tells you what to buy and which ingredients to craft first.
 
-In one test the station showed 13 Motes of Lightning. Making 29 Motes of Aoyl first brought the total to **42**. Choose **Keep goal** to follow the plan while switching recipes.
+You can keep a goal while switching recipes, fold the window down to the next step, and search Materials for sources. New game builds get a compatibility check instead of an automatic shutdown.
 
-There's also a **Collection** checklist for missing Plans, Patterns, Formulas and Recipes, with a Drops only filter and named bosses for the four jewelry plans.
+Includes 363 item icons. Standalone and read-only. Requires HLX. If you spot a mismatch, please share the recipe, station All count and three totals.
 
-Standalone, read-only and automatic when you open the station. Requires HLX. SolarFlare is optional. Built for the December 12 v7 game build.
-
-**Download and installation**
-https://github.com/Flambeau-Phoenix/Farever-CraftHelper/releases/tag/v1.0.0-beta.2
-
-If a count looks wrong, please share the recipe name, native All count and Craft Helper count.
+https://github.com/Flambeau-Phoenix/Farever-CraftHelper/releases/tag/v1.2.0

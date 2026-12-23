@@ -1,6 +1,8 @@
-import Planner.Formula;
+package solarflare.craft;
 
-typedef GuideEntry = {label:String, hint:String, search:String};
+import solarflare.craft.Planner.Formula;
+
+typedef GuideEntry = {id:String, label:String, hint:String, search:String};
 
 class MaterialGuide {
     var items:Dynamic;
@@ -14,7 +16,7 @@ class MaterialGuide {
         for (id in used.keys()) {
             var label = name(id);
             var hint = describe(items,id,byId[id],1);
-            entries.push({label:label,hint:hint,search:(label + " " + hint).toLowerCase()});
+            entries.push({id:id,label:label,hint:hint,search:(label + " " + hint).toLowerCase()});
         }
         entries.sort((a,b) -> Reflect.compare(a.label,b.label));
     }

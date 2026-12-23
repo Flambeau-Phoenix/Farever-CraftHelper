@@ -23,8 +23,11 @@ for rel, digest in pins.items():
         raise ValueError("Unrecognized shared dependency " + rel)
     files["hlx/plugins/" + rel] = data
 out = root / "dist"
-out.mkdir(exist_ok=True)
-archive = out / "CraftHelper-v1.1.0.zip"
+# Keep the text fallback separate from the release with the approved item atlas.
+if b"\x89PNG\r\n\x1a\n" not in files[base + "crafthelper.hl"]:
+    out = out / "text-only"
+out.mkdir(parents=True, exist_ok=True)
+archive = out / "CraftHelper-v1.2.0.zip"
 with zipfile.ZipFile(archive, "w") as bundle:
     for path, data in files.items():
         bundle.writestr(zipfile.ZipInfo(path), data, compress_type=zipfile.ZIP_DEFLATED)
@@ -39,5 +42,5 @@ binary_hash = sha256(files[base + "crafthelper.hl"]).hexdigest()
 (out / "SHA256SUMS.txt").write_text(
     f"{checksum}  {archive.name}\n{binary_hash}  crafthelper.hl\n", encoding="ascii")
 # Publish the loose binary only after verifying the release archive.
-(root / "crafthelper.hl").write_bytes(files[base + "crafthelper.hl"])
+(out / "crafthelper.hl").write_bytes(files[base + "crafthelper.hl"])
 print(archive.name, checksum)

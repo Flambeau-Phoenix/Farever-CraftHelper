@@ -1,3 +1,4 @@
+import solarflare.craft.*;
 // Manual diagnostic samples only. Never feed unverified readings to Planner.
 class Probe {
     static function count(inv:st.Inventory, id:String):String {
@@ -7,7 +8,7 @@ class Probe {
         return "Unknown";
     }
 
-    public static function sample(win:ui.win.CraftUI, id:String, recipes:Array<Planner.Formula>, limit:String) {
+    public static function sample(win:ui.win.CraftUI, id:String, recipes:Array<solarflare.craft.Planner.Formula>, limit:String) {
         var hero = win.get_myHero();
         if (hero == null) return;
         var keys = new Map<String, Bool>();

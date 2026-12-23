@@ -1,0 +1,27 @@
+name: Crafting issue
+description: Report a missing window, unexpected count or interface problem.
+body:
+  - type: input
+    id: versions
+    attributes:
+      label: Farever and Craft Helper versions
+      description: Include whether you use standalone Craft Helper, Solar Flare or both.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: What happened?
+      description: Include the station, profession, selected recipe and what you expected.
+    validations:
+      required: true
+  - type: textarea
+    id: counts
+    attributes:
+      label: Counts, if relevant
+      description: Include All, Ready now, After prep and With merchant. Mention any bank-only ingredients.
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Optional screenshots or log lines
+      description: Remove account details, character identifiers and local paths first.

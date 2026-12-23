@@ -1,4 +1,5 @@
-import Planner.Formula;
+import solarflare.craft.*;
+import solarflare.craft.Planner.Formula;
 
 class Check {
     static var checks = 0;
@@ -14,6 +15,18 @@ class Check {
         }
     }
     static function main() {
+        check(Capabilities.diagnostic("changed").indexOf("Warning") == 0 && Capabilities.diagnostic(null).indexOf("Warning") == 0, "unverified builds warn");
+        check(Capabilities.diagnostic(Capabilities.BASELINE).indexOf("Verified") == 0, "legacy baseline");
+        var caps = new Capabilities((_,method,_) -> method != "getCraft");
+        check(caps.lifecycle && caps.inventory && caps.learned && !caps.points,"optional point helper isolated");
+        check(!new Capabilities((_,method,_) -> method != "onRemove").lifecycle,"missing lifecycle");
+        check(!new Capabilities((_,method,_) -> method != "getInventories").inventory,"missing inventory");
+        var panel:Dynamic = {selectedEntry:{craft:{item:"Cook_13"},maxCount:7}, request:null};
+        check(Capabilities.selection(panel).id == "Cook_13" && Capabilities.selection(panel).limit == -1,"selection before request");
+        panel.request = {craft:"Cook_14"};
+        check(Capabilities.selection(panel).limit == -1,"stale request");
+        panel.request.craft = "Cook_13";
+        check(Capabilities.selection(panel).limit == 7 && Capabilities.selection({}).id == null,"verified request and missing panel");
         var recipes:Array<Formula> = haxe.Json.parse(sys.io.File.getContent("build/catalog.json")).recipes;
         var displayItems = haxe.Json.parse(sys.io.File.getContent("build/catalog.json")).items;
         var combinations:Array<Formula> = haxe.Json.parse(sys.io.File.getContent("build/catalog.json")).combinations;
@@ -123,7 +136,16 @@ class Check {
         check(shop.units == 6 && shop.buy["Paper_Z1"] == 6, "six enchants with pages");
         report = new PlanReport(displayItems);
         report.build(enchant,0,false);
-        check(report.total == "6" && report.shopping[0].last == "300" && report.counts.indexOf("With shopping") >= 0, "shopping projection");
+        check(report.total == "6" && report.shopping[0].last == "300" && report.counts.indexOf("Buy 6 x Blank Page") == 0, "shopping projection");
+        check(!Lambda.exists(report.ingredients,r -> r.needs == true) && report.ingredients[0].gap != "0","feasible shopping plan has no false blockers");
+        check(report.badge == "Can make 6" && report.summary == "Can make 6 with merchant" && report.assisted, "merchant headline");
+        check(report.required["Paper_Z1"] == "6" && report.ingredients.filter(r -> r.key == "Paper_Z1")[0].gap == "6", "plan quantity and gap");
+        var pending = new PlanReport(displayItems);
+        pending.build(enchant,-1,false);
+        check(pending.total == "Unknown" && pending.immediate == "?" && pending.merchant == "?", "pending station quantity");
+        var mismatch = new PlanReport(displayItems);
+        mismatch.build(enchant,3,false);
+        check(mismatch.total == "Unknown" && mismatch.prepared == "?", "station disagreement");
         check(shop.buy["Paper_Z1"] * Planner.price("Paper_Z1") == 300, "page cost");
         var prep = enchant.readyPrep(shop);
         check(prep["EnchantPowder_Z4"] == 60 && !prep.exists("EnchantPaper_Z4"), "powder ready before shopping");
@@ -132,8 +154,9 @@ class Check {
         enchant.stock["Paper_Z1"] = 2;
         report = new PlanReport(displayItems);
         report.build(enchant,0,false);
-        check(report.badge == "Can make 2" && report.shopping.length == 0 && report.sources.length == 0,
-            "no shopping advice beyond owned capacity");
+        check(report.prepared == "2" && report.merchant == "6" && report.immediate == "0"
+            && report.badge == "Can make 6" && report.shopping[0].value == "4" && report.sources[0].value == "Short 4",
+            "owned capacity stays separate from the four additional pages");
         check(enchant.maxPlan().units == 2 && enchant.maxPlan(false,true).buy["Paper_Z1"] == 4, "subtract pages owned");
         check(enchant.readyPrep(shop)["EnchantPaper_Z4"] == 2, "partial paper prep");
         enchant.stock["EnchantPaper_Z4"] = 4;

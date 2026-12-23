@@ -1,4 +1,6 @@
-import Planner.Plan;
+package solarflare.craft;
+
+import solarflare.craft.Planner.Plan;
 
 typedef Material = {
     key:String, have:Null<Int>, need:Int, missing:Int, prep:Int

@@ -1,4 +1,6 @@
-import Planner.Formula;
+package solarflare.craft;
+
+import solarflare.craft.Planner.Formula;
 
 // Keep collection state independent of level checks and material availability.
 class RecipeBook {

@@ -1,3 +1,5 @@
+import solarflare.craft.Theme as UiChrome;
+import solarflare.craft.*;
 import imgui.ImGui;
 import imgui.Enums.ImGuiCond;
 import imgui.Enums.ImGuiWindowFlags;
@@ -20,31 +22,41 @@ class ModEntry {
     static var recipes:Array<Planner.Formula>;
     static var start = new ImVec2(12, 90);
 
-    static var expandedSize = new ImVec2(410, 510);
-    static var minSize = new ImVec2(320, 350);
+    static var expandedSize = new ImVec2(550, 680);
+    static var minSize = new ImVec2(420, 500);
     static var maxSize = new ImVec2(4096, 4096);
     static var wasExpanded = false;
 
+    static var foldMin = new ImVec2(380,0);
+    static var foldMax = new ImVec2(380,4096);
+    static var selectTab = true;
+    static var renderWarning = false;
+    static var ready = false;
+
     static function main() {
         try {
-            var hash = haxe.crypto.Sha256.make(sys.io.File.getBytes("hlboot.dat")).toHex();
-            if (hash != "faa9137e9099147e4916f14949f11aef266c6e68402eb3c9f3af4e8049559fd7") return;
+            Capabilities.inspect();
+            if (!Capabilities.live.lifecycle) throw "Station lifecycle unavailable";
             var catalog = haxe.Json.parse(haxe.Resource.getString("catalog"));
+            if (catalog == null || catalog.items == null || catalog.recipes == null || catalog.recipes.length == 0) throw "Recipe catalog unavailable";
             items = catalog.items;
             view = new PlanView(items);
             recipes = catalog.recipes;
             collection = new CollectionView(recipes, items);
             var combinations:Array<Planner.Formula> = catalog.combinations;
-            recipes = recipes.concat(combinations);
+            if (combinations != null) recipes = recipes.concat(combinations);
             guide = new GuideView(new MaterialGuide(items,recipes));
+            CraftArt.prepare();
             ImGui.register(HlxRuntime.moduleName(), frame);
-            trace("CraftHelper crafting drops registered v7");
+            ready = true;
+            trace("CraftHelper registered, inventory " + Capabilities.live.inventory + ", learned " + Capabilities.live.learned);
         } catch (e:Dynamic) trace("Craft Helper disabled " + e);
     }
 
     @:hlx.postfix(ui.win.CraftUI.init)
     static function opened(self:Dynamic, result:Void):Void {
         try {
+            if (!ready || self == null) return;
             current = cast self;
             lastRecipe = null;
             open.set(true);
@@ -65,21 +77,17 @@ class ModEntry {
     }
 
     static function frame():Void {
-        if (!open.get()) return;
+        if (!ready || !open.get()) return;
         var active = false;
         var limit = -1;
         var recipe:String = null;
         try {
-            active = current != null && current.parent != null && current.visible && current.station != null;
+            active = current != null && Reflect.field(current,"parent") != null
+                && Reflect.field(current,"visible") == true && Reflect.field(current,"station") != null;
             if (active) {
-                var panel = current.craftPanel;
-                if (panel != null && panel.selectedEntry != null && panel.request != null) {
-                    var id = panel.request.craft;
-                    if (id != null && panel.selectedEntry.craft != null && panel.selectedEntry.craft.item == id) {
-                        limit = panel.selectedEntry.maxCount;
-                        recipe = id;
-                    }
-                }
+                var selection = Capabilities.selection(Reflect.field(current,"craftPanel"));
+                recipe = selection.id;
+                limit = selection.limit;
             }
         } catch (_:Dynamic) {}
         // Follow an actual selection change once. A manual fold or guide visit
@@ -87,7 +95,7 @@ class ModEntry {
         if (active && recipe != null && recipe != lastRecipe) {
             lastRecipe = recipe;
             if (view.goal == null) {
-                expanded = true;
+                expanded = selectTab = true;
                 browsing = guideOpen = false;
             }
         }
@@ -98,53 +106,50 @@ class ModEntry {
             browsing = guideOpen = false;
             return;
         }
+        if (active && browsing) collection.refresh(current);
+        CraftArt.upload();
         ImGui.setNextWindowPos(start, ImGuiCond.Once);
         var large = expanded;
         if (large) {
             if (!wasExpanded) ImGui.setNextWindowSize(expandedSize, ImGuiCond.Always);
             ImGui.setNextWindowSizeConstraints(minSize, maxSize);
+        } else {
+            // Constrain auto-fit so long names wrap and the compact view stays draggable.
+            var width = Math.max(380,ImGui.getFontSize()*25);
+            foldMin.x = foldMax.x = width;
+            ImGui.setNextWindowSizeConstraints(foldMin,foldMax);
+            selectTab = true;
         }
         wasExpanded = large;
-        Theme.begin();
-        var shown = ImGui.begin("Craft Helper###CraftHelper.Tab", open,
+        Theme.pushStyles();
+        var shown = ImGui.begin("Farever   /   Crafting###CraftHelper.Tab", open,
             (large ? 0 : ImGuiWindowFlags.AlwaysAutoResize) | ImGuiWindowFlags.NoCollapse | ImGuiWindowFlags.NoSavedSettings);
         try {
             if (shown) {
                 var prefix = !active ? "Last seen - " : view.goal != null ? "Goal - " : "";
-                var amount = recipe == null && active && view.goal == null ? "" : "  |  " + view.summary;
-                var title = active && recipe == null && view.goal == null ? "Select a recipe" : view.title;
                 if (!large) {
-                    if (ImGui.button(prefix + title + amount + "###Recipe")) expanded = true;
-                    if (ImGui.smallButton("Collection")) {
-                        browsing = expanded = true;
-                        if (active) collection.invalidate();
-                    }
+                    view.folded(prefix);
+                    if (ImGui.button("Expand")) expanded = true;
                     ImGui.sameLine();
-                    if (ImGui.smallButton("Materials")) guideOpen = expanded = true;
+                    if (ImGui.button("Collection")) { browsing = expanded = true; guideOpen = false; collection.invalidate(); }
+                    ImGui.sameLine();
+                    if (ImGui.button("Materials")) { guideOpen = expanded = true; browsing = false; }
                 } else {
                     var size = ImGui.getWindowSize();
                     expandedSize.x = size.x;
                     expandedSize.y = size.y;
-                    if (ImGui.smallButton("Fold")) expanded = browsing = guideOpen = false;
+                    UiChrome.heading("Craft Helper");
+                    if (ImGui.button("Fold")) expanded = browsing = guideOpen = false;
                     ImGui.sameLine();
-                    if (ImGui.smallButton(browsing ? "Back to plan" : "Collection")) {
-                        guideOpen = false;
-                        browsing = !browsing;
-                        if (browsing && active) collection.invalidate();
-                    }
-                    ImGui.sameLine();
-                    if (ImGui.smallButton(guideOpen ? "Plan" : "Materials")) {
-                        guideOpen = !guideOpen;
-                        browsing = false;
-                    }
-                    if (size.x >= 21 * ImGui.getFontSize()) ImGui.sameLine();
-                    if (ImGui.smallButton(pinned ? "Unpin" : "Pin")) pinned = !pinned;
-                    if (!guideOpen && !browsing && view.goal != null) {
-                        if (size.x >= 32 * ImGui.getFontSize() || size.x < 21 * ImGui.getFontSize()) ImGui.sameLine();
-                        if (ImGui.smallButton("Follow selection")) { view.goal = null; view.reset(); }
-                    } else if (!guideOpen && !browsing && active && view.total != "Unknown" && recipe != null) {
-                        if (size.x >= 32 * ImGui.getFontSize() || size.x < 21 * ImGui.getFontSize()) ImGui.sameLine();
-                        if (ImGui.smallButton("Keep goal")) view.goal = recipe;
+                    if (ImGui.button(pinned ? "Unpin" : "Pin")) pinned = !pinned;
+                    if (!guideOpen && !browsing) {
+                        if (view.goal != null) {
+                            ImGui.sameLine();
+                            if (ImGui.button("Follow selection")) { view.goal = null; view.reset(); }
+                        } else if (active && view.total != "Unknown" && recipe != null) {
+                            ImGui.sameLine();
+                            if (ImGui.button("Keep goal")) view.goal = recipe;
+                        }
                     }
                     #if craft_debug
                     if (!guideOpen && !browsing && recipe != null && ImGui.button("Log sample")) {
@@ -153,25 +158,30 @@ class ModEntry {
                     }
                     #end
                     ImGui.spacing();
-                    if (browsing || guideOpen) {
-                        ImGui.pushFont(ImGui.getFont(), ImGui.getFontSize() * 1.25);
-                        try ImGui.textWrapped(guideOpen ? "Material sources" : "Recipe collection")
-                        catch (e:Dynamic) { ImGui.popFont(); throw e; }
-                        ImGui.popFont();
-                        ImGui.separator();
-                        if (guideOpen) guide.draw(); else collection.draw(active ? current : null);
-                    } else view.draw(prefix);
+                    var tab = Theme.navigation(browsing ? 1 : guideOpen ? 2 : 0,selectTab);
+                    if (tab == 1 && !browsing) collection.invalidate();
+                    browsing = tab == 1;
+                    guideOpen = tab == 2;
+                    selectTab = false;
+                    ImGui.spacing();
+                    if (guideOpen) guide.draw(view.required);
+                    else if (browsing) collection.draw(active);
+                    else view.draw(prefix);
                 }
             }
-        } catch (_:Dynamic) {}
+        } catch (e:Dynamic) {
+            if (!renderWarning) { trace("CraftHelper render warning " + e); renderWarning = true; }
+        }
         ImGui.end();
-        Theme.end();
+        Theme.popStyles();
         if (!open.get()) {
             wasExpanded = false;
             pinned = false;
             browsing = guideOpen = expanded = false;
+            selectTab = true;
             view.goal = null;
             view.reset();
         }
     }
+
 }
