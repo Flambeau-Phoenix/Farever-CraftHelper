@@ -62,3 +62,9 @@ Run both the text-only fallback and release artwork builds. Check that the ZIP c
 - Compare one learned and one unlearned plan against the game. Check All professions, Drops only, switch character and verify no stale counts. Test a personal goal through one manually crafted intermediate batch.
 - With consent for an in-game test, manually move a known stack from bag to bank. Compare deltas, total and All before and after. Check a bank-only ingredient. Do not claim server-side consumption from an All reading alone.
 - Test ZIP extraction into a clean staging folder, then Vortex deployment and conflict handling separately. Validate the GitHub asset hash after upload. For rollback close Farever, restore the previous crafthelper.hl and retain matching shared plugins. A new game version may require disabling the addon instead.
+
+## Nexus Mods
+
+Use the Craft Helper Nexus workflow on main after publishing the stable GitHub release. The repository Actions secret NEXUS_MODS_API_KEY is provisioned privately from the Agent Secrets Broker. Keep the two repositories independent. On key rotation update both repositories and repeat read-only checks.
+
+Run `gh workflow run nexus.yml --ref main -f tag=v1.2.0 -f publish=false` with the new tag. Compare the logged ZIP digest with the approved build. Confirm [Farever 44](https://www.nexusmods.com/farever/mods/44) still uses global mod 41455024341036 and main file 8591175. Only after publication approval repeat with `-f publish=true`. This archives the prior version, makes the new version primary and updates the page version. If interrupted, inspect the version history before retrying. Verify the live download and Vortex update separately.

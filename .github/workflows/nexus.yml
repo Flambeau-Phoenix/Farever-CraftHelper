@@ -1,0 +1,123 @@
+name: Craft Helper Nexus
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Published GitHub release tag (vX.Y.Z)
+        required: true
+        type: string
+      publish:
+        description: Publish to Farever 44 and archive the previous main version
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+concurrency:
+  group: nexus-farever-44
+  cancel-in-progress: false
+
+jobs:
+  release:
+    if: github.ref == 'refs/heads/main' && github.repository == 'Flambeau-Phoenix/Farever-CraftHelper'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Verify published GitHub archive
+        id: package
+        env:
+          TAG: ${{ inputs.tag }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 - <<'PY'
+          import hashlib, json, os, re, subprocess, zipfile
+          from pathlib import Path
+          tag = os.environ['TAG']
+          if not re.fullmatch(r'v[0-9]+\.[0-9]+\.[0-9]+', tag):
+              raise SystemExit('Expected vX.Y.Z')
+          repo = os.environ['GITHUB_REPOSITORY']
+          release = json.loads(subprocess.check_output(['gh', 'api', f'repos/{repo}/releases/tags/{tag}']))
+          if release['draft'] or release['prerelease'] or release['tag_name'] != tag:
+              raise SystemExit('Expected a published stable release')
+          filename = f'CraftHelper-{tag}.zip'
+          assets = {a['name']: a['digest'] for a in release['assets']}
+          subprocess.run(['gh', 'release', 'download', tag, '-R', repo, '-p', filename], check=True)
+          digest = hashlib.sha256(Path(filename).read_bytes()).hexdigest()
+          if assets[filename] != 'sha256:' + digest:
+              raise SystemExit('Unexpected ZIP digest')
+          with zipfile.ZipFile(filename) as archive:
+              module = archive.read('hlx/mods/CraftHelper/crafthelper.hl')
+              if 'sha256:' + hashlib.sha256(module).hexdigest() != assets['crafthelper.hl']:
+                  raise SystemExit('Module differs from published standalone binary')
+          print(filename, digest)
+          with open(os.environ['GITHUB_OUTPUT'], 'a') as out:
+              print('filename=' + filename, file=out)
+              print('version=' + tag[1:], file=out)
+          PY
+      - name: Check existing Nexus main file and version
+        env:
+          KEY: ${{ secrets.NEXUS_MODS_API_KEY }}
+          VERSION: ${{ steps.package.outputs.version }}
+        run: |
+          cat > nexus.py <<'PY'
+          import json, os, urllib.request as http
+          class NoRedirect(http.HTTPRedirectHandler):
+              def redirect_request(self, *args):
+                  raise ValueError('Unexpected API redirect')
+          def get(path):
+              req = http.Request('https://api.nexusmods.com/v3/' + path,
+                                 headers={'apikey': os.environ['KEY'], 'Accept': 'application/json'})
+              with http.build_opener(NoRedirect()).open(req, timeout=30) as response:
+                  return json.load(response)['data']
+          version = os.environ['VERSION']
+          if __name__ == '__main__':
+              mod = get('games/farever/mods/44')
+              if str(mod['id']) != '41455024341036' or mod['name'] != 'Craft Helper':
+                  raise SystemExit('Unexpected Nexus page')
+              files = get('mods/41455024341036/files')['mod_files']
+              if not any(str(f['id']) == '8591175' for f in files):
+                  raise SystemExit('Main file missing')
+              history = get('mod-files/8591175/versions')['versions']
+              if any(v['version'].lower().lstrip('v') == version for v in history):
+                  raise SystemExit('Version exists. Inspect Nexus before any retry.')
+              active, = [v for v in history if v['category'] == 'main' and v['is_primary']]
+              if tuple(map(int, active['version'].split('.'))) >= tuple(map(int, version.split('.'))):
+                  raise SystemExit('Refusing a downgrade')
+              print('Verified Farever 44, file 8591175, current', active['version'], 'candidate', version)
+          PY
+          python3 nexus.py
+      - name: Publish existing main file
+        if: inputs.publish
+        id: upload
+        uses: Nexus-Mods/upload-action@63b8e77630af2d367f4c5bb27a5f5f926485d427
+        with:
+          api_key: ${{ secrets.NEXUS_MODS_API_KEY }}
+          file_id: '8591175'
+          filename: ${{ steps.package.outputs.filename }}
+          display_name: CraftHelper V${{ steps.package.outputs.version }}
+          version: ${{ steps.package.outputs.version }}
+          category: main
+          archive_existing_version: true
+          primary_mod_manager_download: true
+          allow_mod_manager_download: true
+          update_mod_version: true
+      - name: Verify Nexus version
+        if: inputs.publish
+        env:
+          KEY: ${{ secrets.NEXUS_MODS_API_KEY }}
+          VERSION: ${{ steps.package.outputs.version }}
+          ID: ${{ steps.upload.outputs.version_id }}
+        run: |
+          python3 - <<'PY'
+          from nexus import os, get, version
+          vid = os.environ['ID']
+          if not vid.isdecimal():
+              raise SystemExit('Missing version ID. Inspect Nexus before retrying.')
+          v = get('mod-file-versions/' + vid)
+          if (str(v['file']['id']) != '8591175' or v['version'] != version
+                  or v['category'] != 'main' or v['name'] != 'CraftHelper V' + version
+                  or not v['is_primary'] or not v['supports_mod_managers']
+                  or get('games/farever/mods/44')['version'] != version):
+              raise SystemExit('Inspect Nexus metadata before retrying')
+          print('Verified Nexus file 8591175, version', version, 'ID', vid)
+          PY
