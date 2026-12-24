@@ -1,0 +1,107 @@
+name: Controller Remap Nexus
+on:
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: Publish Controller Remap 1.6 to Farever mod 38
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+concurrency:
+  group: nexus-farever-38
+  cancel-in-progress: false
+
+jobs:
+  release:
+    if: github.ref == 'refs/heads/main' && github.repository == 'Flambeau-Phoenix/Farever-CraftHelper'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Validate GitHub release artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download v1.6 -R Flambeau-Phoenix/ControllerRemap -p ControllerRemap-v1.6.zip
+          echo '180959a4aa8ed013784ba710d32f76fbf77b734bc1f2b1fb6f59fcc314cb4ad4  ControllerRemap-v1.6.zip' | sha256sum -c
+      - name: Resolve the current primary Nexus file
+        id: target
+        env:
+          KEY: ${{ secrets.NEXUS_MODS_API_KEY }}
+        run: |
+          cat > nexus.py <<'PY'
+          import json, os, re, urllib.request as http
+
+          class NoRedirect(http.HTTPRedirectHandler):
+              def redirect_request(self, *args):
+                  raise ValueError('Unexpected API redirect')
+
+          def get(path):
+              req = http.Request('https://api.nexusmods.com/v3/' + path,
+                                 headers={'apikey': os.environ['KEY'], 'Accept': 'application/json'})
+              with http.build_opener(NoRedirect()).open(req, timeout=30) as response:
+                  return json.load(response)['data']
+
+          def comparable(version):
+              match = re.fullmatch(r'v?(\d+)\.(\d+)(?:\.(\d+))?', version.lower())
+              if not match:
+                  raise ValueError('Unrecognized Nexus version: ' + version)
+              return tuple(int(n or 0) for n in match.groups())
+
+          if __name__ == '__main__':
+              mod = get('games/farever/mods/38')
+              name = re.sub(r'[^a-z]', '', mod['name'].lower())
+              if not name.startswith('controllerremap'):
+                  raise SystemExit('Unexpected Nexus page')
+              files = get(f"mods/{int(mod['id'])}/files")['mod_files']
+              primary = []
+              for f in files:
+                  fid = int(f['id'])
+                  versions = get(f'mod-files/{fid}/versions')['versions']
+                  for v in versions:
+                      if v['version'].lower().lstrip('v') in ('1.6', '1.6.0'):
+                          raise SystemExit('1.6 already exists. Inspect Nexus before retrying.')
+                      if v['category'] == 'main' and v['is_primary']:
+                          primary.append((fid, v))
+              if len(primary) != 1:
+                  raise SystemExit(f'Expected one primary main file, found {len(primary)}')
+              fid, current = primary[0]
+              if comparable(current['version']) >= comparable('1.6'):
+                  raise SystemExit('Release is not newer than the primary file')
+              print(f"Mod {mod['name']} ({mod['id']}), file {fid}, current {current['name']} {current['version']}")
+              with open(os.environ['GITHUB_OUTPUT'], 'a') as f:
+                  print(f'file_id={fid}', file=f)
+          PY
+          python3 nexus.py
+      - name: Publish to the existing primary file
+        if: inputs.publish
+        id: upload
+        uses: Nexus-Mods/upload-action@63b8e77630af2d367f4c5bb27a5f5f926485d427
+        with:
+          api_key: ${{ secrets.NEXUS_MODS_API_KEY }}
+          file_id: ${{ steps.target.outputs.file_id }}
+          filename: ControllerRemap-v1.6.zip
+          display_name: Controller Remap
+          version: '1.6.0'
+          category: main
+          primary_mod_manager_download: true
+          allow_mod_manager_download: true
+          update_mod_version: true
+      - name: Verify publication
+        if: inputs.publish
+        env:
+          KEY: ${{ secrets.NEXUS_MODS_API_KEY }}
+          ID: ${{ steps.upload.outputs.version_id }}
+          FILE_ID: ${{ steps.target.outputs.file_id }}
+        run: |
+          python3 - <<'PY'
+          from nexus import get, os
+          vid = int(os.environ['ID'])
+          v = get(f'mod-file-versions/{vid}')
+          if (str(v['file']['id']) != os.environ['FILE_ID'] or v['version'] != '1.6.0'
+                  or v['category'] != 'main' or v['name'] != 'Controller Remap'
+                  or not v['is_primary'] or not v['supports_mod_managers']):
+              raise SystemExit('Inspect Nexus metadata before retrying')
+          print(f"Verified Nexus file {os.environ['FILE_ID']}, version ID {vid}")
+          PY
