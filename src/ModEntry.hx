@@ -1,6 +1,8 @@
+import solarflare.craft.CraftLanguage;
 import solarflare.craft.Theme as UiChrome;
 import solarflare.craft.*;
 import imgui.ImGui;
+import imgui.Enums.ImGuiKey;
 import imgui.Enums.ImGuiCond;
 import imgui.Enums.ImGuiWindowFlags;
 import imgui.Structs.ImVec2;
@@ -35,6 +37,7 @@ class ModEntry {
 
     static function main() {
         try {
+            CraftLanguage.init();
             Capabilities.inspect();
             if (!Capabilities.live.lifecycle) throw "Station lifecycle unavailable";
             var catalog = haxe.Json.parse(haxe.Resource.getString("catalog"));
@@ -49,7 +52,7 @@ class ModEntry {
             CraftArt.prepare();
             ImGui.register(HlxRuntime.moduleName(), frame);
             ready = true;
-            trace("CraftHelper registered, inventory " + Capabilities.live.inventory + ", learned " + Capabilities.live.learned);
+            trace("CraftHelper localized tabs F4 registered, inventory " + Capabilities.live.inventory + ", learned " + Capabilities.live.learned);
         } catch (e:Dynamic) trace("Craft Helper disabled " + e);
     }
 
@@ -77,7 +80,10 @@ class ModEntry {
     }
 
     static function frame():Void {
-        if (!ready || !open.get()) return;
+        if (!ready) return;
+        var toggle = ImGui.isKeyPressed(ImGuiKey.F4,false)
+            && !ImGui.isKeyDown(ImGuiKey.LeftAlt) && !ImGui.isKeyDown(ImGuiKey.RightAlt);
+        if (!open.get() && !toggle) return;
         var active = false;
         var limit = -1;
         var recipe:String = null;
@@ -92,6 +98,18 @@ class ModEntry {
         } catch (_:Dynamic) {}
         // Follow an actual selection change once. A manual fold or guide visit
         // stays in effect until another recipe is selected.
+        if (toggle) {
+            if (open.get() && (active || pinned)) {
+                open.set(false);
+                resetClosed();
+                return;
+            }
+            open.set(true);
+            pinned = guideOpen = !active;
+            expanded = selectTab = true;
+            browsing = false;
+            ImGui.setNextWindowFocus();
+        }
         if (active && recipe != null && recipe != lastRecipe) {
             lastRecipe = recipe;
             if (view.goal == null) {
@@ -99,6 +117,7 @@ class ModEntry {
                 browsing = guideOpen = false;
             }
         }
+        if (CraftLanguage.sync()) guide = new GuideView(new MaterialGuide(items,recipes));
         if (active) view.refresh(current, recipes, recipe, limit);
         if (!active && !pinned) {
             wasExpanded = false;
@@ -121,34 +140,36 @@ class ModEntry {
             selectTab = true;
         }
         wasExpanded = large;
+
         Theme.pushStyles();
-        var shown = ImGui.begin("Farever   /   Crafting###CraftHelper.Tab", open,
-            (large ? 0 : ImGuiWindowFlags.AlwaysAutoResize) | ImGuiWindowFlags.NoCollapse | ImGuiWindowFlags.NoSavedSettings);
+        var shown = ImGui.begin(CraftLanguage.id("Craft Helper","CraftHelper.Tab"), open,
+            (large ? 0 : ImGuiWindowFlags.AlwaysAutoResize) | ImGuiWindowFlags.MenuBar | ImGuiWindowFlags.NoCollapse | ImGuiWindowFlags.NoSavedSettings);
         try {
             if (shown) {
-                var prefix = !active ? "Last seen - " : view.goal != null ? "Goal - " : "";
+                CraftLanguage.draw();
+                var prefix = !active ? CraftLanguage.text("Last seen - ") : view.goal != null ? CraftLanguage.text("Goal - ") : "";
                 if (!large) {
                     view.folded(prefix);
                     if (ImGui.button("Expand")) expanded = true;
                     ImGui.sameLine();
-                    if (ImGui.button("Collection")) { browsing = expanded = true; guideOpen = false; collection.invalidate(); }
+                    if (ImGui.button(CraftLanguage.id("Collection","Collection" ))) { browsing = expanded = true; guideOpen = false; collection.invalidate(); }
                     ImGui.sameLine();
-                    if (ImGui.button("Materials")) { guideOpen = expanded = true; browsing = false; }
+                    if (ImGui.button(CraftLanguage.id("Materials","Materials" ))) { guideOpen = expanded = true; browsing = false; }
                 } else {
                     var size = ImGui.getWindowSize();
                     expandedSize.x = size.x;
                     expandedSize.y = size.y;
                     UiChrome.heading("Craft Helper");
-                    if (ImGui.button("Fold")) expanded = browsing = guideOpen = false;
+                    if (ImGui.button(CraftLanguage.id("Fold","Fold" ))) expanded = browsing = guideOpen = false;
                     ImGui.sameLine();
-                    if (ImGui.button(pinned ? "Unpin" : "Pin")) pinned = !pinned;
+                    if (ImGui.button(CraftLanguage.id(pinned ? "Unpin" : "Pin","pin"))) pinned = !pinned;
                     if (!guideOpen && !browsing) {
                         if (view.goal != null) {
                             ImGui.sameLine();
-                            if (ImGui.button("Follow selection")) { view.goal = null; view.reset(); }
+                            if (ImGui.button(CraftLanguage.id("Follow selection","Follow selection" ))) { view.goal = null; view.reset(); }
                         } else if (active && view.total != "Unknown" && recipe != null) {
                             ImGui.sameLine();
-                            if (ImGui.button("Keep goal")) view.goal = recipe;
+                            if (ImGui.button(CraftLanguage.id("Keep goal","Keep goal" ))) view.goal = recipe;
                         }
                     }
                     #if craft_debug
@@ -159,7 +180,7 @@ class ModEntry {
                     #end
                     ImGui.spacing();
                     var tab = Theme.navigation(browsing ? 1 : guideOpen ? 2 : 0,selectTab);
-                    if (tab == 1 && !browsing) collection.invalidate();
+                    if (tab == 1 && !browsing && active) collection.invalidate();
                     browsing = tab == 1;
                     guideOpen = tab == 2;
                     selectTab = false;
@@ -174,14 +195,15 @@ class ModEntry {
         }
         ImGui.end();
         Theme.popStyles();
-        if (!open.get()) {
-            wasExpanded = false;
-            pinned = false;
-            browsing = guideOpen = expanded = false;
-            selectTab = true;
-            view.goal = null;
-            view.reset();
-        }
+        if (!open.get()) resetClosed();
+    }
+
+    static function resetClosed():Void {
+        wasExpanded = pinned = browsing = guideOpen = expanded = false;
+        selectTab = true;
+        lastRecipe = null;
+        view.goal = null;
+        view.reset();
     }
 
 }

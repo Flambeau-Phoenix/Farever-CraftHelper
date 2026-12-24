@@ -27,7 +27,7 @@ out = root / "dist"
 if b"\x89PNG\r\n\x1a\n" not in files[base + "crafthelper.hl"]:
     out = out / "text-only"
 out.mkdir(parents=True, exist_ok=True)
-archive = out / "CraftHelper-v1.2.0.zip"
+archive = out / "CraftHelper-v1.3.0.zip"
 with zipfile.ZipFile(archive, "w") as bundle:
     for path, data in files.items():
         bundle.writestr(zipfile.ZipInfo(path), data, compress_type=zipfile.ZIP_DEFLATED)

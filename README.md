@@ -4,9 +4,9 @@
 
 **How many can I make if I craft the ingredients first?** Select a recipe at a station to see what you can finish, what to prepare in order, and what to pick up from the Guild Merchant.
 
-[Download 1.2.0 ZIP](https://github.com/Flambeau-Phoenix/Farever-CraftHelper/releases/download/v1.2.0/CraftHelper-v1.2.0.zip) · [Release notes](docs/RELEASE.md) · [Build guide](docs/MAINTENANCE.md) · [Report a problem](https://github.com/Flambeau-Phoenix/Farever-CraftHelper/issues)
+[Download 1.3.0 ZIP](https://github.com/Flambeau-Phoenix/Farever-CraftHelper/releases/download/v1.3.0/CraftHelper-v1.3.0.zip) · [Release notes](docs/RELEASE.md) · [Build guide](docs/MAINTENANCE.md) · [Report a problem](https://github.com/Flambeau-Phoenix/Farever-CraftHelper/issues)
 
-[Download the loose module](https://github.com/Flambeau-Phoenix/Farever-CraftHelper/releases/download/v1.2.0/crafthelper.hl) if you already have the matching shared plugins.
+[Download the loose module](https://github.com/Flambeau-Phoenix/Farever-CraftHelper/releases/download/v1.3.0/crafthelper.hl) if you already have the matching shared plugins.
 
 The ZIP and loose module both include 363 item icons. No separate atlas download is needed.
 
@@ -42,7 +42,7 @@ Craft Helper is a standalone, read-only HLX addon. It uses the inventory the sta
 
 Install the [HLX framework](https://github.com/hlx-framework/hlx-core/releases) first. SolarFlare is optional.
 
-1. Close Farever. Download **CraftHelper-v1.2.0.zip** from Releases. Use the release ZIP for the correct directory layout and bundled helpers.
+1. Close Farever. Download **CraftHelper-v1.3.0.zip** from Releases. Use the release ZIP for the correct directory layout and bundled helpers.
 2. For manual installation, merge the ZIP's `hlx` folder into the folder containing `Farever.exe`. For Vortex, manage Farever with the [Farever extension](https://www.nexusmods.com/site/mods/2120), install the ZIP from file, enable and deploy it.
 3. Check for `hlx/mods/CraftHelper/crafthelper.hl`. The ZIP also contains shared SFimgui and SFCursor helpers and Noto Sans under `hlx/plugins`. If you already use these with other mods, keep one compatible copy. Back up differing files before replacing them.
 4. Launch the game and open the crafting station. If no window appears, check `hlx/logs/hlx.log` for CraftHelper registration and verify the game version. The addon checks the game build at startup.

@@ -34,6 +34,7 @@ class Theme {
         ImGuiCol.TableHeaderBg => band,
         ImGuiCol.ScrollbarGrab => rgb(101,126,151),
         ImGuiCol.WindowBg => rgb(16,19,28),
+        ImGuiCol.PopupBg => rgb(16,19,28),
         ImGuiCol.ChildBg => rgb(19,27,40),
         ImGuiCol.Border => rim,
         ImGuiCol.Separator => rgb(64,76,96),
@@ -117,14 +118,14 @@ class Theme {
         } catch (e:Dynamic) { ImGui.endChild(); throw e; }
         ImGui.endChild();
     }
-    static var tabs = ["Crafting Plan","Recipe Collection","Materials"];
+    static final tabs = ["Plan","Collection","Materials"];
     public static function navigation(selected:Int,selectTab:Bool):Int {
         if (!ImGui.beginTabBar("##CraftViews",imgui.Enums.ImGuiTabBarFlags.FittingPolicyScroll)) return selected;
         try {
 
             for (i in 0...tabs.length) {
                 var force = selectTab && selected == i;
-                if (ImGui.beginTabItem(tabs[i],null,force ? imgui.Enums.ImGuiTabItemFlags.SetSelected : 0)) {
+                if (ImGui.beginTabItem(CraftLanguage.id(tabs[i],"craft-tab-"+i),null,force ? imgui.Enums.ImGuiTabItemFlags.SetSelected : 0)) {
                     ImGui.endTabItem();
                     if (!selectTab) selected = i;
                 }

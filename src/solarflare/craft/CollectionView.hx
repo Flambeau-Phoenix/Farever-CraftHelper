@@ -81,23 +81,31 @@ class CollectionView {
 
     function name(id:String):String {
         var row = Reflect.field(items, id);
-        return row == null ? id : row.name;
+        return UserCdbNames.name("item", id, row == null ? id : row.name);
     }
 
     public function draw(active:Bool) {
         if (book == null) {
-            ImGui.text("Open the station to read recipes");
-            return;
+            if (active) {
+                ImGui.text("Reading station recipes...");
+                return;
+            }
+            scope = "";
+            levels = [];
+            filter = RecipeBook.ALL;
+            nextRead = 0;
+            book = new RecipeBook(rows,"",new Map<String,Bool>(),false);
         }
         var total = book.counts[RecipeBook.ALL];
         var learned = book.counts[RecipeBook.LEARNED];
-        var title = scope == "" ? "All professions" : scope;
-        Theme.label(title + (drops.get() ? "  /  Drops" : "  /  Recipes"),Theme.gold,1.25);
-        ImGui.progressBar(total > 0 ? learned / total : 0, bar, learned + " / " + total + " learned");
+        var title = scope == "" ? "All professions" : UserCdbNames.name("job",scope,scope);
+        Theme.label(title + (nextRead > 0 && drops.get() ? "  /  Drops" : "  /  Recipes"),Theme.gold,1.25);
+        if (nextRead == 0) ImGui.text("Open a station to check learned recipes");
+        else ImGui.progressBar(total > 0 ? learned / total : 0, bar, learned + " / " + total + " learned");
         if (active) {
-            var changed = ImGui.checkbox("Drops only", drops);
+            var changed = ImGui.checkbox(CraftLanguage.id("Drops only","Drops only" ), drops);
             ImGui.sameLine();
-            if (ImGui.checkbox("All professions", allJobs) || changed) {
+            if (ImGui.checkbox(CraftLanguage.id("All professions","All professions" ), allJobs) || changed) {
                 invalidate();
                 return;
             }
@@ -107,8 +115,8 @@ class CollectionView {
         ImGui.textColored(Theme.unknown, "[?] " + book.counts[RecipeBook.UNKNOWN] + " unknown");
         for (i in 0...labels.length) {
             if (i > 0) ImGui.sameLine();
-            if (i == filter) ImGui.textColored(stateColor(i), labels[i]);
-            else if (ImGui.smallButton(labels[i])) filter = i;
+            if (i == filter) ImGui.textColored(stateColor(i), CraftLanguage.text(labels[i]));
+            else if (ImGui.smallButton(CraftLanguage.id(labels[i],"filter-"+i))) filter = i;
         }
         ImGui.spacing();
         Theme.list("CollectionList" + filter + scope + drops.get(),"Recipe journal","Status",ImGui.getFontSize()*5.6,function() {
@@ -128,7 +136,7 @@ class CollectionView {
                     ImGui.tableNextRow();
                     ImGui.tableSetBgColor(imgui.Enums.ImGuiTableBgTarget.RowBg0,ImGui.colorConvertFloat4ToU32(Theme.band));
                     ImGui.tableNextColumn();
-                    Theme.label(group,Theme.gold,1.08);
+                    Theme.label(UserCdbNames.name("job",group,group),Theme.gold,1.08);
                     ImGui.tableNextColumn();
                     ImGui.text("Lv " + (level == null ? "?" : Std.string(level)));
                 }
@@ -143,7 +151,7 @@ class CollectionView {
                 if (r.drop == "World loot" && ImGui.isItemHovered())
                     ImGui.setTooltip("World crates and humanoids roll for profession recipes. Individual drops are unconfirmed.");
                 ImGui.tableNextColumn();
-                Theme.label(labels[entry.state],stateColor(entry.state));
+                Theme.label(CraftLanguage.text(labels[entry.state]),stateColor(entry.state));
             }
         });
     }

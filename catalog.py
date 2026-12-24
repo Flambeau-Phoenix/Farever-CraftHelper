@@ -8,8 +8,8 @@ from pathlib import Path
 root = Path(__file__).resolve().parent
 raw = Path(os.environ.get("FAREVER_CDB", root / "metadata/data.cdb")).read_bytes()
 digest = hashlib.sha256(raw).hexdigest()
-if digest != "0c9c33242eac60c51dfb61037e32a1bddc3995da187dc991194fb516446a8ce4":
-    raise ValueError("Expected the December 12 v7 466-sheet export")
+if digest != "18fc30a9fcdd6e6d78d92dbfbe00f5f62038b8e5c37dc6033aaa91dd098f5243":
+    raise ValueError("Expected the December 22 v7 466-sheet export")
 source = raw.decode("utf8").replace("\r\n", "\n")
 
 

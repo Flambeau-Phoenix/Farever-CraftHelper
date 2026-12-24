@@ -100,9 +100,9 @@ class PlanView {
         if (ImGui.beginTable("##potential",3,ImGuiTableFlags.SizingStretchSame | ImGuiTableFlags.BordersOuter | ImGuiTableFlags.BordersInnerV)) {
             try {
                 ImGui.tableNextRow();
-                metric("Ready now",report.immediate,Theme.learned,!report.assisted && report.prepared == report.immediate);
-                metric("After prep",report.prepared,Theme.gold,!report.assisted && report.prepared != report.immediate);
-                metric("With merchant",report.merchant,Theme.sky,report.assisted);
+                metric(CraftLanguage.text("Ready now"),report.immediate,Theme.learned,!report.assisted && report.prepared == report.immediate);
+                metric(CraftLanguage.text("After prep"),report.prepared,Theme.gold,!report.assisted && report.prepared != report.immediate);
+                metric(CraftLanguage.text("With merchant"),report.merchant,Theme.sky,report.assisted);
             } catch (e:Dynamic) { ImGui.endTable(); throw e; }
             ImGui.endTable();
         }
@@ -143,7 +143,7 @@ class PlanView {
             var unit = ImGui.getFontSize();
             ImGui.tableSetupColumn("Count",ImGuiTableColumnFlags.WidthFixed,unit * (alert ? 5.6 : 3.6));
             if (!alert) ImGui.tableSetupColumn("Target",ImGuiTableColumnFlags.WidthFixed,unit * 3.9);
-            if (materials) ImGui.tableSetupColumn("Short",ImGuiTableColumnFlags.WidthFixed,unit*3.35);
+            if (materials) ImGui.tableSetupColumn(CraftLanguage.text("Short"),ImGuiTableColumnFlags.WidthFixed,unit*3.35);
             ImGui.tableNextRow();
             ImGui.tableSetBgColor(ImGuiTableBgTarget.RowBg0,ImGui.colorConvertFloat4ToU32(id == "##Blockers" ? Theme.alertBg : Theme.band));
             ImGui.tableNextColumn();
@@ -154,7 +154,7 @@ class PlanView {
                 ImGui.tableNextColumn();
                 wrapped(last,Theme.caption);
             }
-            if (materials) { ImGui.tableNextColumn(); wrapped("Short",Theme.caption); }
+            if (materials) { ImGui.tableNextColumn(); wrapped(CraftLanguage.text("Short"),Theme.caption); }
             for (row in rows) {
                 ImGui.tableNextRow();
                 ImGui.tableNextColumn();
@@ -185,8 +185,8 @@ class PlanView {
         if (scrollTop) { ImGui.setScrollY(0); scrollTop = false; }
         card("##Blockers",report.alert,report.issues,"","",total == "0" ? Theme.missing : Theme.unknown);
         if (report.scope == "") return;
-        Theme.label(total == "Unknown" || total == "0" ? report.scope : "Requirements for " + total,Theme.gold,1.16);
-        card("##Materials","Ingredients",report.ingredients,"Have","Total",Theme.learned);
+        Theme.label(total == "Unknown" || total == "0" ? report.scope : CraftLanguage.text("Requirements for") + " " + total,Theme.gold,1.16);
+        card("##Materials",CraftLanguage.text("Ingredients"),report.ingredients,CraftLanguage.text("Have"),CraftLanguage.text("Total"),Theme.learned);
         card("##Merchant","Guild Merchant",report.shopping,"Buy","Coins",Theme.unknown);
         if (report.note != "" && !report.assisted) wrapped(report.note,Theme.caption);
         card("##Prep","Craft in order",report.prep,"Ready","Make",Theme.learned);
@@ -196,7 +196,7 @@ class PlanView {
     }
 
     public function draw(prefix:String) {
-        if (selected == "") { ImGui.text("Select a recipe"); return; }
+        if (selected == "") { ImGui.text(CraftLanguage.text("Select a recipe")); return; }
         ImGui.pushStyleVar(ImGuiStyleVar.CellPadding,padding);
         try {
             header(prefix);

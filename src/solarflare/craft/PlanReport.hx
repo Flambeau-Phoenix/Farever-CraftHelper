@@ -34,7 +34,7 @@ class PlanReport {
     public function name(id:String):String {
         if (id == "CraftPoint") return "Craft points";
         var item = Reflect.field(items, id);
-        return item == null ? id : item.name;
+        return UserCdbNames.name("item", id, item == null ? id : item.name);
     }
 
     function issue(reason:String) {

@@ -27,7 +27,7 @@ class GuideView {
             scrollTop = true;
         }
         ImGui.sameLine();
-        if (ImGui.button("Clear##material_search")) {
+        if (ImGui.button(CraftLanguage.id("Clear","Clear##material_search" ))) {
             search.setUI8(0,0);
             visible = guide.entries;
             scrollTop = true;
@@ -39,7 +39,7 @@ class GuideView {
                 if (visible.length == 0) {
                     ImGui.tableNextRow();
                     ImGui.tableNextColumn();
-                    ImGui.textWrapped("No matches. Clear the search to see all materials.");
+                    ImGui.textWrapped(CraftLanguage.text("No matches. Clear the search to see all materials."));
                 }
                 hit.y = ImGui.getFontSize()*2.7;
                 for (entry in visible) {

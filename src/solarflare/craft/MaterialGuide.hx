@@ -23,7 +23,7 @@ class MaterialGuide {
 
     function name(id:String):String {
         var item = Reflect.field(items,id);
-        return item == null ? id : item.name;
+        return UserCdbNames.name("item", id, item == null ? id : item.name);
     }
 
     public function find(query:String):Array<GuideEntry> {

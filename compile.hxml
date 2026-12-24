@@ -10,3 +10,5 @@
 -hl build/crafthelper.hl
 -D hl-no-debug
 -D no-debug
+
+-resource assets/i18n/crafthelper.json@crafthelper-locales
